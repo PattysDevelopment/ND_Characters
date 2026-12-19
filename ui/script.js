@@ -6,7 +6,7 @@ function display(bool) {
     $("body").hide();
 }
 
-const menus = ["#characterCreator", "#characterEditor", "#exitGameMenu", "#deleteCharacterMenu", "#spawnLocation"]
+const menus = ["#characterCreator", "#exitGameMenu", "#deleteCharacterMenu", "#spawnLocation"]
 function displayMenu(menu, status) {
     if (status) {
         $(`#${menu}`).fadeIn("slow");
@@ -35,7 +35,6 @@ function createCharacter(firstName, lastName, dateOfBirth, gender, ethnicity, de
                 <span class="charText"><span class="charName">${name}</span>${job}</span>
             </button>
             <div class="rowActions">
-                <button id="characterButtonEdit${id}" class="createdButtonEdit" title="Edit"><i class="fas fa-pen"></i></button>
                 <button id="characterButtonDelete${id}" class="createdButtonDelete" title="Delete"><i class="fas fa-trash-alt"></i></button>
             </div>
         </div>`);
@@ -44,17 +43,6 @@ function createCharacter(firstName, lastName, dateOfBirth, gender, ethnicity, de
         $.post(`https://${GetParentResourceName()}/setMainCharacter`, JSON.stringify({
             id: id
         }));
-        return;
-    });
-    $(`#characterButtonEdit${id}`).click(function() {
-        displayMenu("characterEditor", true);
-        $("#newFirstName").val(firstName);
-        $("#newLastName").val(lastName);
-        $("#newDateOfBirth").val(dateOfBirth);
-        $("#newGender").val(gender);
-        $("#newTwtName").val(ethnicity);
-        $("#newDepartment").val(department);
-        characterEdited = id
         return;
     });
     $(`#characterButtonDelete${id}`).click(function() {
@@ -75,20 +63,6 @@ $("#characterCreator").submit(function() {
     }));
     displayMenu("characterCreator", false);
     $("#firstName, #lastName, #dateOfBirth, #twtName").val("")
-    return false;
-});
-
-$("#characterEditor").submit(function() {
-    displayMenu("characterEditor", false);
-    $.post(`https://${GetParentResourceName()}/editCharacter`, JSON.stringify({
-        firstName: $("#newFirstName").val(),
-        lastName: $("#newLastName").val(),
-        dateOfBirth: $("#newDateOfBirth").val(),
-        gender: $("#newGender").val(),
-        ethnicity: $("#newTwtName").val(),
-        department: $("#newDepartment").val(),
-        id: characterEdited
-    }));
     return false;
 });
 
@@ -115,10 +89,6 @@ $("#deleteCharacterCancel").click(function() {
 });
 $("#cancelCharacterCreation").click(function() {
     displayMenu("characterCreator", false);
-    return;
-});
-$("#cancelCharacterEditing").click(function() {
-    displayMenu("characterEditor", false);
     return;
 });
 
@@ -220,7 +190,7 @@ window.addEventListener("message", function(event) {
                     char.dob || "",
                     char.gender || "",
                     char.metadata.ethnicity || "",
-                    char.jobInfo?.label || char.job || "",
+                    char.jobInfo?.label || char.job || "Civilian",
                     char.id || "",
                 );
             }

@@ -37,7 +37,7 @@ button, input, select {
     font-family: inherit;
 }
 
-#exitGameMenu, #characterCreator, #characterEditor, #deleteCharacterMenu, #spawnLocation {
+#exitGameMenu, #characterCreator, #deleteCharacterMenu, #spawnLocation {
     display: none;
 }
 
@@ -242,7 +242,7 @@ button, input, select {
     opacity: 1;
 }
 
-.createdButtonEdit, .createdButtonDelete {
+.createdButtonDelete {
     width: 30px;
     height: 30px;
     display: grid;
@@ -254,10 +254,6 @@ button, input, select {
     font-size: 12px;
     cursor: pointer;
     transition: background 0.15s, color 0.15s;
-}
-.createdButtonEdit:hover {
-    background: rgba(255, 255, 255, 0.07);
-    color: var(--text);
 }
 .createdButtonDelete:hover {
     background: var(--danger-soft);

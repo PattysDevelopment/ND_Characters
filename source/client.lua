@@ -11,6 +11,8 @@ local config = {
     spawns = lib.load("data.spawns") or {},
     configuration = lib.load("data.configuration") or {
         changeCharacterCommand = "changecharacter",
+        blockSwitchWhileWanted = true,
+        wantedStateKeys = { "vMenu:wanted", "mamba_wanted" },
         characterLimit = 5,
         logo = "https://i.imgur.com/02A5Cgl.png",
         backgrounds = {
@@ -54,7 +56,10 @@ local function startChangeAppearence(dontReturn)
 end
 
 -- Set the player to creating the ped if they haven't already.
+-- With illenium-appearance running it owns the look: it loads the character's saved appearance on ND:characterLoaded,
+-- or opens its one-time creation editor (heritage, face, hair, tattoos) for a new character. Nothing is done here then.
 local function setCharacterClothes(character)
+    if GetResourceState("illenium-appearance") == "started" then return end
     if GetResourceState("fivem-appearance") ~= "started" then return end
     local clothing = character.metadata.clothing
 
@@ -131,6 +136,39 @@ function start(switch)
     })
 end
 
+-- Wanted stars of the current character from vMenu's state bag (or another wanted script's, see wantedStateKeys)
+local function getWantedStars()
+    local state = LocalPlayer.state
+    for _, key in ipairs(config.configuration.wantedStateKeys or {}) do
+        local value = state[key]
+        if type(value) == "table" then
+            value = value.stars or value.level
+        end
+        if tonumber(value) and tonumber(value) > 0 then
+            return tonumber(value)
+        end
+    end
+    return 0
+end
+
+local function notifySwitchBlocked()
+    lib.notify({
+        title = "Character switch blocked",
+        description = "You can't change character while you're wanted. Lose the heat first.",
+        type = "error"
+    })
+end
+
+-- true when the character menu may open; the server checks again when a character is selected
+local function canSwitchCharacter()
+    if not config.configuration.blockSwitchWhileWanted then return true end
+    if getWantedStars() > 0 or not lib.callback.await("ND_Characters:canSwitch", false) then
+        notifySwitchBlocked()
+        return false
+    end
+    return true
+end
+
 AddEventHandler("onResourceStart", function(resourceName)
     if resourceName ~= currentResourceName then return end
     Wait(500)
@@ -151,6 +189,8 @@ AddEventHandler("onResourceStop", function(resourceName)
 end)
 
 AddEventHandler("playerSpawned", function()
+    -- A respawn with a character still loaded must not become a way to switch while wanted
+    if NDCore.getPlayer() and not canSwitchCharacter() then return end
     start(true)
 end)
 
@@ -209,29 +249,6 @@ RegisterNUICallback("newCharacter", function(data)
             characterAmount = ("%d/%d"):format(tablelength(characters), config.configuration.characterLimit)
         })
     end, {
-        firstName = data.firstName,
-        lastName = data.lastName,
-        dob = data.dateOfBirth,
-        gender = data.gender,
-        ethnicity = data.ethnicity,
-        job = data.department
-    })
-end)
-
--- editing a character from the ui.
-RegisterNUICallback("editCharacter", function(data)
-    lib.callback("ND_Characters:edit", false, function(player)
-        if not player then
-            return lib.print.warn("editing character unsuccessful")
-        end
-        characters[player.id] = player
-        SendNUIMessage({
-            type = "refresh",
-            characters = json.encode(characters),
-            characterAmount = ("%d/%d"):format(tablelength(characters), config.configuration.characterLimit)
-        })
-    end, {
-        id = data.id,
         firstName = data.firstName,
         lastName = data.lastName,
         dob = data.dateOfBirth,
@@ -324,7 +341,10 @@ RegisterNetEvent("ND:clothingMenu", function()
     startChangeAppearence(true)
 end)
 
+RegisterNetEvent("ND_Characters:switchBlocked", notifySwitchBlocked)
+
 RegisterNetEvent("ND:characterMenu", function()
+    if NDCore.getPlayer() and not canSwitchCharacter() then return end
     start(true)
 end)
 
@@ -347,7 +367,10 @@ if config.configuration.changeCharacterCommand then
             })
         end
 
-        start(true)
+        CreateThread(function() -- canSwitchCharacter awaits the server
+            if not canSwitchCharacter() then return end
+            start(true)
+        end)
     end, false)
     
     -- chat suggestions
