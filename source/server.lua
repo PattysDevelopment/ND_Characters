@@ -12,7 +12,7 @@ local config = {
         paychecks = false,
         departments = false,
         blockSwitchWhileWanted = true,
-        wantedResource = "vMenu",
+        wantedResources = { "vMenu.Enhanced", "vMenu" },
         wantedStateKeys = { "vMenu:wanted", "mamba_wanted" }
     }
 }
@@ -157,13 +157,14 @@ end)
 
 -- Wanted stars (0-5) of the player's current character: vMenu's server export first, then the player state bags
 local function getWantedStars(src)
-    local resource = config.configuration.wantedResource
-    if resource and GetResourceState(resource) == "started" then
-        local ok, stars = pcall(function()
-            return exports[resource]:getWantedStars(src)
-        end)
-        if ok and tonumber(stars) then
-            return tonumber(stars)
+    for _, resource in ipairs(config.configuration.wantedResources or {}) do
+        if GetResourceState(resource) == "started" then
+            local ok, stars = pcall(function()
+                return exports[resource]:getWantedStars(src)
+            end)
+            if ok and tonumber(stars) then
+                return tonumber(stars)
+            end
         end
     end
 

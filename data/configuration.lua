@@ -5,7 +5,7 @@ return {
     -- the admin /character menu) and again on the server when a character is selected, so heat can't be dodged by
     -- swapping characters. Stars come from vMenu's wanted system (exports.vMenu:getWantedStars, then the state bags below).
     blockSwitchWhileWanted = true,
-    wantedResource = "vMenu", -- resource name of vMenu on your server (its getWantedStars export is used server side)
+    wantedResources = { "vMenu.Enhanced", "vMenu" }, -- vMenu's resource name on your server; the first started one's getWantedStars export is used
     wantedStateKeys = { "vMenu:wanted", "mamba_wanted" }, -- player state bags holding the stars (a number, or a table with .stars)
 
     characterLimit = 5, -- max amount of characters that a player can create.
