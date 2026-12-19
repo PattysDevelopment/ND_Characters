@@ -40,7 +40,7 @@
         <form id="characterCreator" class="characterMenu panel">
             <div class="panelHead">
                 <h2>Create character</h2>
-                <p>Fill in the details below. You can change these later.</p>
+                <p>These details can't be changed later. You'll set your look once after spawning; after that, haircuts and tattoos are done at shops.</p>
             </div>
             <div class="fieldGrid">
                 <label class="field">
@@ -74,47 +74,6 @@
             <div class="panelActions">
                 <button id="cancelCharacterCreation" class="characterResetButton" type="reset">Cancel</button>
                 <button id="submitCharacterCreation" class="characterSubmitButton" type="submit" form="characterCreator">Create character</button>
-            </div>
-        </form>
-
-        <!--Edit character menu design-->
-        <form id="characterEditor" class="characterMenu panel">
-            <div class="panelHead">
-                <h2>Edit character</h2>
-                <p>Update this character's details.</p>
-            </div>
-            <div class="fieldGrid">
-                <label class="field">
-                    <span>First name</span>
-                    <input id="newFirstName" type="text" placeholder="John" name="firstname" required>
-                </label>
-                <label class="field">
-                    <span>Last name</span>
-                    <input id="newLastName" type="text" placeholder="Doe" name="lastname" required>
-                </label>
-                <label class="field">
-                    <span>Date of birth</span>
-                    <input id="newDateOfBirth" type="date" name="dob" max="9999-12-31" required>
-                </label>
-                <label class="field">
-                    <span>Gender</span>
-                    <select id="newGender" name="gender" required>
-                        <option>Male</option>
-                        <option>Female</option>
-                    </select>
-                </label>
-                <label class="field">
-                    <span>Ethnicity</span>
-                    <input id="newTwtName" type="text" placeholder="Ethnicity" name="twotter" required>
-                </label>
-                <label class="field">
-                    <span>Department</span>
-                    <select id="newDepartment" class="departments" name="department" required></select>
-                </label>
-            </div>
-            <div class="panelActions">
-                <button id="cancelCharacterEditing" class="characterResetButton" type="reset">Cancel</button>
-                <button id="submitCharacterEditing" class="characterSubmitButton" type="submit" form="characterEditor">Save changes</button>
             </div>
         </form>
 

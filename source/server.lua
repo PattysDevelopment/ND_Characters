@@ -6,16 +6,24 @@ local config = {
     configuration = lib.load("data.configuration") or {
         characterLimit = 5,
         startingMoney = {
-            cash = 2500,
-            bank = 8000
-        }
+            cash = 0,
+            bank = 0
+        },
+        paychecks = false,
+        departments = false,
+        blockSwitchWhileWanted = true,
+        wantedResource = "vMenu",
+        wantedStateKeys = { "vMenu:wanted", "mamba_wanted" }
     }
 }
+
+-- Shown as the only department when config.configuration.departments is false; never set as an ND job
+local CIVILIAN = { name = "civilian", label = "Civilian" }
 
 NDCore.enableMultiCharacter(true)
 
 local function validateJob(source, job)
-    if not job then return end
+    if not job or not config.configuration.departments then return end
 
     local jobExists
     for k, v in pairs(config.permissions) do
@@ -70,26 +78,6 @@ lib.callback.register("ND_Characters:new", function(src, newCharacter)
     return player
 end)
 
--- Update the character info when edited.
-lib.callback.register("ND_Characters:edit", function(src, newCharacter)
-    local player = NDCore.fetchCharacter(newCharacter.id, src)
-    player.setData({
-        source = src,
-        firstname = newCharacter.firstName,
-        lastname = newCharacter.lastName,
-        dob = newCharacter.dob,
-        gender = newCharacter.gender
-    })
-    player.setMetadata("ethnicity", newCharacter.ethnicity)
-
-    if validateJob(player.source, newCharacter.job) then
-        player.jobInfo = player.setJob(newCharacter.job)
-    end
-
-    player.save()
-    return player
-end)
-
 lib.callback.register("ND_Characters:delete", function(src, characterId)
     local player = NDCore.fetchCharacter(characterId, src)
     return player and player.delete()
@@ -107,8 +95,9 @@ local function getSalary(player)
 end
 
 CreateThread(function()
+    -- No economy unless config.configuration.paychecks is true
     local payChecks = false
-    for _, salary in pairs(config.salaries) do
+    for _, salary in pairs(config.configuration.paychecks and config.salaries or {}) do
         if salary.enabled then
             payChecks = true
             break
@@ -150,6 +139,10 @@ lib.callback.register("ND_Characters:fetchCharacters", function(source)
     local perms = {}
     local groups = NDCore.getConfig("groups") or {}
 
+    if not config.configuration.departments then
+        return characters, { CIVILIAN }
+    end
+
     for job, _ in pairs(config.permissions) do
         if validateJob(source, job) then
             perms[#perms+1] = {
@@ -162,9 +155,51 @@ lib.callback.register("ND_Characters:fetchCharacters", function(source)
     return characters, perms
 end)
 
+-- Wanted stars (0-5) of the player's current character: vMenu's server export first, then the player state bags
+local function getWantedStars(src)
+    local resource = config.configuration.wantedResource
+    if resource and GetResourceState(resource) == "started" then
+        local ok, stars = pcall(function()
+            return exports[resource]:getWantedStars(src)
+        end)
+        if ok and tonumber(stars) then
+            return tonumber(stars)
+        end
+    end
+
+    local state = Player(src).state
+    for _, key in ipairs(config.configuration.wantedStateKeys or {}) do
+        local value = state[key]
+        if type(value) == "table" then
+            value = value.stars or value.level
+        end
+        if tonumber(value) and tonumber(value) > 0 then
+            return tonumber(value)
+        end
+    end
+    return 0
+end
+
+exports("getWantedStars", getWantedStars)
+
+lib.callback.register("ND_Characters:canSwitch", function(src)
+    if not config.configuration.blockSwitchWhileWanted then return true end
+    return getWantedStars(src) <= 0
+end)
+
 RegisterNetEvent("ND_Characters:select", function(id)
     local src = source
-    NDCore.setActiveCharacter(src, tonumber(id))
+    id = tonumber(id)
+    if not id then return end
+
+    -- Switching away from a wanted character is refused here too, so a modified client can't skip the client check
+    local current = NDCore.getPlayer(src)
+    if current and current.id ~= id and config.configuration.blockSwitchWhileWanted and getWantedStars(src) > 0 then
+        TriggerClientEvent("ND_Characters:switchBlocked", src)
+        return
+    end
+
+    NDCore.setActiveCharacter(src, id)
 end)
 
 RegisterNetEvent("ND_Characters:exitGame", function()
