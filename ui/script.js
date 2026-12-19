@@ -20,13 +20,25 @@ function displayMenu(menu, status) {
     $(`#${menu}`).fadeOut("slow");
 }
 
+function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+}
+
 function createCharacter(firstName, lastName, dateOfBirth, gender, ethnicity, department, id) {
-    const job = department && ` (${department})`
-    if (job && (firstName.length + lastName.length + job.length) > 24) {
-        $("#charactersSection").append(`<button id="characterButton${id}" class="createdButton animated"><span>${firstName} ${lastName}${job}</span></button><button id="characterButtonEdit${id}" class="createdButtonEdit"><a class="fas fa-edit"></a> Edit</button><button id="characterButtonDelete${id}" class="createdButtonDelete"><a class="fas fa-trash-alt"></a> Delete</button>`);
-    } else {
-        $("#charactersSection").append(`<button id="characterButton${id}" class="createdButton"><span>${firstName} ${lastName}${job}</span></button><button id="characterButtonEdit${id}" class="createdButtonEdit"><a class="fas fa-edit"></a> Edit</button><button id="characterButtonDelete${id}" class="createdButtonDelete"><a class="fas fa-trash-alt"></a> Delete</button>`);
-    }
+    const initials = escapeHtml(`${firstName.charAt(0)}${lastName.charAt(0)}`);
+    const name = escapeHtml(`${firstName} ${lastName}`);
+    const job = department ? `<span class="charJob">${escapeHtml(department)}</span>` : "";
+    $("#charactersSection").append(`
+        <div id="characterRow${id}" class="characterRow">
+            <button id="characterButton${id}" class="createdButton">
+                <span class="avatar">${initials}</span>
+                <span class="charText"><span class="charName">${name}</span>${job}</span>
+            </button>
+            <div class="rowActions">
+                <button id="characterButtonEdit${id}" class="createdButtonEdit" title="Edit"><i class="fas fa-pen"></i></button>
+                <button id="characterButtonDelete${id}" class="createdButtonDelete" title="Delete"><i class="fas fa-trash-alt"></i></button>
+            </div>
+        </div>`);
     $(`#characterButton${id}`).click(function() {
         displayMenu("spawnLocation", true);
         $.post(`https://${GetParentResourceName()}/setMainCharacter`, JSON.stringify({
@@ -82,15 +94,10 @@ $("#characterEditor").submit(function() {
 
 $("#deleteCharacterConfirm").click(function() {
     displayMenu("deleteCharacterMenu", false);
-    $("#characterButton" + characterDeleting).fadeOut("slow",function(){
-        $("#characterButton" + characterDeleting).remove();
-    })
-    $("#characterButtonEdit" + characterDeleting).fadeOut("slow",function(){
-        $("#characterButtonEdit" + characterDeleting).remove();
-    })
-    $("#characterButtonDelete" + characterDeleting).fadeOut("slow",function(){
-        $("#characterButtonDelete" + characterDeleting).remove();
-    })
+    const deletedRow = $("#characterRow" + characterDeleting);
+    deletedRow.fadeOut("slow", function() {
+        deletedRow.remove();
+    });
     $.post(`https://${GetParentResourceName()}/delCharacter`, JSON.stringify({
         character: characterDeleting
     }));
@@ -186,7 +193,7 @@ window.addEventListener("message", function(event) {
     }
 
     if (item.type === "firstSpawn") {
-        $("#tpDoNot").html(`<a class="fas fa-compass" style="color:white;"></a> Do not teleport`)
+        $("#tpDoNot").html(`<i class="fas fa-map-pin"></i> Stay here`)
     }
 
     if (item.type === "givePerms") {
@@ -197,7 +204,7 @@ window.addEventListener("message", function(event) {
     }
 
     if (item.type === "aop") {
-        $("#aop").text(`AOP: ${item.aop}`);
+        $("#aop").text(`Area of play: ${item.aop}`);
     }
 
     if (item.type === "refresh") {
